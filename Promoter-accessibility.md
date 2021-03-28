@@ -98,10 +98,10 @@ done
 ### Report: 
 ### 1) the number of peaks that intersect promoter regions, 
 
-We will start by finding the genes with peaks that intersect promoter regions (H3K4me3 histone mark) for each tissue. Therefore, we convert bigBed files to bed files to perform the intersect. 
+We will start by finding the ATAC-seq peaks that intersect promoter regions for each tissue. Therefore, we convert bigBed files to bed files to perform the intersect. 
 bedfiles are going to be stored in a new directory. 
 
-**Genes with peaks of H3K4me3 at the promoter region**
+**Genes with ATAC-seq peaks**
 
 ```
 mkdir data/bed.files/
@@ -110,7 +110,7 @@ while read filename; do
   bigBedToBed data/bigBed.files/"$filename".bigBed data/bed.files/"$filename".bed
 done
 ```
-Before running the intersect we also need the annotation .bed file with the non-redundant TSS coordinates. This file can be downloaded by rguigo-lab. Therefore, we are not going to generate it. We proceed with the donwload from the repository with the following line command:
+Before running the intersect we also need the annotation bed file with the non-redundant TSS coordinates. This file can be downloaded by rguigo-lab. Therefore, we are not going to generate it. We proceed with the donwload from the repository with the following line command:
 
 ```
 cd annotation/
@@ -138,51 +138,51 @@ cut -f-2 analyses/bigBed.peaks.ids.txt |\
 while read filename tissue; do 
   bedtools intersect -a annotation/gencode.v24.protein.coding.non.redundant.TSS.bed -b data/bed.files/"$filename".bed -u |\
   cut -f7 |\
-  sort -u > analyses/peaks.analysis/genes.with.peaks."$tissue".H3K4me3.txt
+  sort -u > analyses/peaks.analysis/genes.with.ATAC.peaks."$tissue".txt
 done
 ```
-The resulting files are in a new folder called `peaks.analysis`. Since we have considered non-redundant TSS to cover all the list of promoters ([-2 kb, +2 Kb] from TSS) but unique intersections with flag `-u`, now we can explore the number of genes retrieved for each tissue.
+The resulting files are in a new folder called `peaks.analysis`. Since we have considered non-redundant TSS to cover all the list of promoters ([-2 kb, +2 Kb] from TSS) but unique intersections with flag `-u`, now we can explore the number of ATAC-seq peaks at promoter regions for each tissue.
 
 ```
-cat analyses/peaks.analysis/genes.with.peaks.stomach.H3K4me3.txt | wc -l
-cat analyses/peaks.analysis/genes.with.peaks.sigmoid_colon.H3K4me3.txt | wc -l
+cat analyses/peaks.analysis/genes.with.ATAC.peaks.stomach.txt | wc -l
+cat analyses/peaks.analysis/genes.with.ATAC.peaks.sigmoid_colon.txt | wc -l
 ```
 15029 in stomach and 14830 in sigmoid colon.
 
-From these, we can also search how many appear to be coincident, tissue specific, and even how many not marked in any of the two tissues studied. 
+From these, we can also search how many open chromatin regions in promoters appear to be coincident, tissue specific, and even how many are not accessible in any of the two tissues studied. 
 
-**Protein coding genes with tissue-specific marking**
+**Tissue-specific open chromatin regions in promoters**
 
-Sigmoid colon-specific marking (by discarding the coincident genes with stomach):
-
-```
-../bin/discardRows.sh analyses/peaks.analysis/genes.with.peaks.stomach.H3K4me3.txt analyses/peaks.analysis/genes.with.peaks.sigmoid_colon.H3K4me3.txt |\
-cut -d "." -f1 > analyses/peaks.analysis/genes.with.sigmoid_colon.specific.peaks.H3K4me3.txt
-```
-
-Stomach-specific marking (by discarding the coincident genes with sigmoid colon): 
-```
-../bin/discardRows.sh analyses/peaks.analysis/genes.with.peaks.sigmoid_colon.H3K4me3.txt analyses/peaks.analysis/genes.with.peaks.stomach.H3K4me3.txt |\
-cut -d "." -f1 > analyses/peaks.analysis/genes.with.stomach.specific.peaks.H3K4me3.txt
-```
-```
-cat analyses/peaks.analysis/genes.with.stomach.specific.peaks.H3K4me3.txt | wc -l
-cat analyses/peaks.analysis/genes.with.sigmoid_colon.specific.peaks.H3K4me3.txt | wc -l
-```
-1037 genes are found to be specific for stomach while 838 for sigmoid colon.
-
-**Protein coding genes marked in both tissues**
+Sigmoid colon-specific accessible promoter regions(by discarding the coincident accessible genes with stomach):
 
 ```
-../bin/selectRows.sh analyses/peaks.analysis/genes.with.peaks.stomach.H3K4me3.txt analyses/peaks.analysis/genes.with.peaks.sigmoid_colon.H3K4me3.txt |\
-cut -d "." -f1 > analyses/peaks.analysis/genes.marked.both.tissues.H3K4me3.txt
+../bin/discardRows.sh analyses/peaks.analysis/genes.with.ATAC.peaks.stomach.txt analyses/peaks.analysis/genes.with.ATAC.peaks.sigmoid_colon.txt |\
+cut -d "." -f1 > analyses/peaks.analysis/genes.with.sigmoid_colon.specific.ATAC.peaks.txt
 ```
-```
-cat analyses/peaks.analysis/genes.marked.both.tissues.H3K4me3.txt | wc -l
-```
-13992 genes are found to be marked in both tissues.
 
-**Protein coding genes not marked in any of the two tissues**
+Stomach-specific accesible promoter regions (by discarding the coincident accessible genes with sigmoid colon): 
+```
+../bin/discardRows.sh analyses/peaks.analysis/genes.with.ATAC.peaks.sigmoid_colon.txt analyses/peaks.analysis/genes.with.ATAC.peaks.stomach.txt |\
+cut -d "." -f1 > analyses/peaks.analysis/genes.with.stomach.specific.ATAC.peaks.txt
+```
+```
+cat analyses/peaks.analysis/genes.with.stomach.specific.ATAC.peaks.txt | wc -l
+cat analyses/peaks.analysis/genes.with.sigmoid_colon.specific.ATAC.peaks.txt | wc -l
+```
+1037 genes are found to be specifically accesible for stomach while 838 for sigmoid colon.
+
+**Open chromatin regions in promoters of both tissues**
+
+```
+../bin/selectRows.sh analyses/peaks.analysis/genes.with.ATAC.peaks.stomach.txt analyses/peaks.analysis/genes.with.ATAC.peaks.sigmoid_colon.txt |\
+cut -d "." -f1 > analyses/peaks.analysis/genes.with.ATAC.peaks.both.tissues.txt
+```
+```
+cat analyses/peaks.analysis/genes.with.ATAC.peaks.both.tissues.txt | wc -l
+```
+13992 genes are found to be promoter accessible in both tissues.
+
+**Genes with no promoter accessibility in any of the two tissues**
 
 We first need to get the annotation of all protein coding genes. We can download the annotation file, uncompress it and convert it to `.bed` file. 
 
@@ -212,14 +212,14 @@ cp ../ChIP-seq/annotation/gencode.v24.protein.coding.gene.body.bed annotation/
 
 And then run the analysis.
 ```
-../bin/discardRows.sh <(cat analyses/peaks.analysis/genes.marked.both.tissues.H3K4me3.txt analyses/peaks.analysis/genes.with.stomach.specific.peaks.H3K4me3.txt analyses/peaks.analysis/genes.with.sigmoid_colon.specific.peaks.H3K4me3.txt) <(cut -f7 annotation/gencode.v24.protein.coding.gene.body.bed |\
-cut -d "." -f1) > analyses/peaks.analysis/genes.not.marked.H3K4me3.txt
+../bin/discardRows.sh <(cat analyses/peaks.analysis/genes.with.ATAC.peaks.both.tissues.txt analyses/peaks.analysis/genes.with.stomach.specific.ATAC.peaks.txt analyses/peaks.analysis/genes.with.sigmoid_colon.specific.ATAC.peaks.txt) <(cut -f7 annotation/gencode.v24.protein.coding.gene.body.bed |\
+cut -d "." -f1) > analyses/peaks.analysis/genes.with.no.ATAC.peaks.txt
 ```
 ```
-cat analyses/peaks.analysis/genes.not.marked.H3K4me3.txt | wc -l
+cat analyses/peaks.analysis/genes.with.no.ATAC.peaks.txt | wc -l
 cat annotation/gencode.v24.protein.coding.gene.body.bed | cut -f7 | wc -l
 ```
-3964 protein coding genes out of 19831 annotated protein coding genes are not found in any of both tissues.
+3964 promoter regions of protein coding genes out of 19831 annotated protein coding genes are found to be not accessible in any of both tissues.
 
 **Go enrichment**
 
@@ -236,26 +236,7 @@ GO enrichment for stomach tissue
 
 Go enrichment for sigmoid colon tissue
 
-![bla](file:c:/Users/avist/Desktop/Enrichment_heatmap_HeatmapSelectedGO_scolon2.png)
-
-
-
-**Comparison of the distribution of expression values between the four sets of genes**
-
-In order to be able to compare the distribution of expression values, we need first to obtain the expression matrix for both tissues.
-Therefore, we need to first obtain the 1000 most and 1000 least expressed genes for each tissue, and then compute the expression matrices.
-
-```
-
-```
-
-
-
-```
-Rscript ../bin/boxplot.expression.R --expression analyses/expression.matrix.tsv --marked_both_tissues analyses/peaks.analysis/genes.marked.both.tissues.H3K4me3.txt --stomach_specific analyses/peaks.analysis/genes.with.stomach.specific.peaks.H3K4me3.txt --sigmoid_colon_specific analyses/peaks.analysis/genes.with.sigmoid_colon.specific.peaks.H3K4me3.txt --not_marked analyses/peaks.analysis/genes.not.marked.H3K4me3.txt --output analyses/peaks.analysis/boxplot.expression.pdf
-```
-
-
+![bla](file:c:/Users/avist/Desktop/Enrichment_heatmap_HeatmapSelectedGO_scolon.png)
 
 ### 2) the number of peaks that fall outside gene coordinates (whole gene body, not just the promoter regions).
 

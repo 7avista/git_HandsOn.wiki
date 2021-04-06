@@ -1,1 +1,1 @@
-Analysis of ATAC-seq data workflow for Promoters and Distal regulatory regions (Enhancers)
+Analysis of ATAC-seq data workflows for Promoters and Distal regulatory regions (enhancers)
